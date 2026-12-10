@@ -32,14 +32,20 @@ def token_f1(prediction: str, reference: str) -> float:
     return round(2 * precision * recall / (precision + recall), 4)
 
 
-def groundedness(prediction: str, context: str) -> float:
+def groundedness(prediction: str, context: str) -> float | None:
     """Share of the prediction's content words that appear in the context.
 
     A low score means the answer asserts things the source does not say -
     the classic hallucination signature for RAG-style systems.
+
+    Returns ``None`` when no context was supplied. An answer without a
+    source cannot be shown to be grounded, so scoring it as perfectly
+    grounded (the old behaviour) hid exactly the failures this metric
+    exists to catch. ``None`` means "not measured", and the runner reports
+    how many items fell in that bucket instead of averaging them in.
     """
-    if not context.strip():
-        return 1.0  # no context supplied: nothing to be ungrounded against
+    if not context or not context.strip():
+        return None
     context_words = {t for t in _tokens(context) if len(t) > 2}
     pred_words = [t for t in _tokens(prediction) if len(t) > 2]
     if not pred_words:
